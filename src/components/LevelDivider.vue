@@ -50,7 +50,10 @@ const highlightedNodeLevel = computed((): number | undefined => {
 })
 </script>
 <template>
-  <span v-if="branches.length" class="plan-tree">
+  <span
+    v-if="branches.length || highlightedNodeId == row.node.nodeId"
+    class="plan-tree"
+  >
     <span
       v-for="(hasBranch, i) in row.branches.slice(0, -1)"
       :key="i"
