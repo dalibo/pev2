@@ -8,13 +8,14 @@ import type { Node } from "@/interfaces"
 import { shouldShowProp } from "@/services/help-service"
 const nodeProps = ref<
   {
-    key: keyof typeof Property
+    key: string
     value: unknown
   }[]
 >()
 
 interface Props {
   node: Node
+  omitProperty?: Property
 }
 const props = defineProps<Props>()
 
@@ -30,7 +31,7 @@ function calculateProps() {
     .omit(Property.PLANS)
     .omit(Property.WORKERS)
     .map((value, key) => {
-      return { key: key as keyof typeof Property, value }
+      return { key, value }
     })
     .value()
 }
@@ -38,7 +39,9 @@ function calculateProps() {
 <template>
   <table class="table table-sm prop-list mb-0">
     <template v-for="(prop, key) in nodeProps" :key="key">
-      <tr v-if="shouldShowProp(prop.key, prop.value)">
+      <tr
+        v-if="prop.key !== omitProperty && shouldShowProp(prop.key, prop.value)"
+      >
         <td width="40%">{{ prop.key }}</td>
         <td v-html="formatProp(prop.key, prop.value)"></td>
       </tr>

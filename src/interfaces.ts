@@ -309,10 +309,6 @@ export class Node {
         console.error(`Unsupported Aggregate node strategy: ${rawStrategy}`)
       }
 
-      if (["Hash", "Mixed"].includes(rawStrategy)) {
-        this[Property.PLANNED_PARTITIONS] =
-          this[Property.PLANNED_PARTITIONS] || 0
-      }
       this[Property.STRATEGY] = strategy
     }
     enum ParallelMatch {

@@ -33,7 +33,6 @@
           ]
         }
       ],
-      "Planned Partitions": 0,
       "Plans": [
         {
           "Node Type": "Seq Scan",
