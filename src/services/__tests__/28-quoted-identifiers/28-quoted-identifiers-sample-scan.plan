@@ -1,0 +1,2 @@
+ Sample Scan on "My Table"  (cost=0.00..158.00 rows=5000 width=10)
+   Sampling: system ('10'::real)

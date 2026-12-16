@@ -1,0 +1,3 @@
+ Sort  (cost=4673.41..4798.41 rows=50000 width=10)
+   Sort Key: "Col"
+   ->  Seq Scan on "My Table" "m t"  (cost=0.00..771.00 rows=50000 width=10)
