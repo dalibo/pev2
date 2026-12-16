@@ -20,6 +20,7 @@ import BucketsDetail from "@/components/BucketsDetail.vue"
 import BuffersDetail from "@/components/BuffersDetail.vue"
 import IoTable from "@/components/IoTable.vue"
 import MiscDetail from "@/components/MiscDetail.vue"
+import SingleCopyBadge from "@/components/SingleCopyBadge.vue"
 import SortDetail from "@/components/SortDetail.vue"
 import WorkersDetail from "@/components/WorkersDetail.vue"
 import { EstimateDirection, Property } from "@/enums"
@@ -366,6 +367,10 @@ watch(activeTab, () => {
       "
     >
       <!-- workers tab -->
+      <div v-if="node[Property.SINGLE_COPY]" class="mb-2">
+        <SingleCopyBadge :node="node" />
+        <b>Single copy</b>
+      </div>
       <WorkersDetail :node="node" />
     </div>
     <div class="tab-pane" :class="{ 'show active': activeTab === 'misc' }">

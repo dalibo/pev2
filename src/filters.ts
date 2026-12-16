@@ -159,7 +159,12 @@ export function formatList(value: unknown): string {
   if (value == undefined) {
     return ""
   }
-  const lines = typeof value === "string" ? value.split(/\s*,\s*/) : value
+  const lines =
+    typeof value === "string"
+      ? value.split(/\s*,\s*/)
+      : typeof value === "number"
+        ? [value]
+        : value
 
   if (!Array.isArray(lines)) {
     throw new Error(`Expected string or array of strings, got ${typeof value}`)
@@ -313,6 +318,7 @@ const nodePropFormatters: Partial<Record<Property, Formatter>> = {
   [Property.ORIGINAL_HASH_BUCKETS]: formatNumber,
   [Property.OUTPUT]: formatList,
   [Property.PARALLEL_AWARE]: formatBoolean,
+  [Property.SINGLE_COPY]: formatBoolean,
   [Property.PEAK_MEMORY_USAGE]: formatKilobytes,
   [Property.PLANNED_PARTITIONS]: formatNumber,
   [Property.PLANNER_ESTIMATE_DIRECTION]: formatEstimateDirection,
