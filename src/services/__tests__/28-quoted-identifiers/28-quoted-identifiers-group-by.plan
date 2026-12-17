@@ -1,0 +1,3 @@
+ HashAggregate  (cost=1021.00..1021.07 rows=7 width=10)
+   Group Key: "Weird Name"
+   ->  Seq Scan on "My Table"  (cost=0.00..771.00 rows=50000 width=2)
