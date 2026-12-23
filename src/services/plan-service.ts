@@ -1179,6 +1179,10 @@ export class PlanService {
           return
         }
 
+        if (this.parseCacheEstimates(extraMatches[2], element as Node)) {
+          return
+        }
+
         // remove the " ms" unit in case of time
         let value: string | number = info[1].replace(/(\s*ms)$/, "")
         // try to convert to number
@@ -1647,6 +1651,35 @@ export class PlanService {
       el[Property.PEAK_MEMORY_USAGE] = parseInt(
         cacheMatches[CacheMatch.MemoryUsage],
         0,
+      )
+      return true
+    }
+    return false
+  }
+
+  private parseCacheEstimates(text: string, el: Node): boolean {
+    // Parses the planner estimates of a Memoize node (PG19+)
+    // eg. Estimates: capacity=2 distinct keys=2 lookups=1000 hit percent=99.80%
+    enum EstimatesMatch {
+      Capacity = 2,
+      DistinctKeys,
+      Lookups,
+      HitPercent,
+    }
+    const estimatesRegex =
+      /^(\s*)Estimates:\s+capacity=(\d+)\s+distinct keys=(\d+)\s+lookups=(\d+)\s+hit percent=(\d+(?:\.\d+)?)%\s*$/
+    const matches = estimatesRegex.exec(text)
+
+    if (matches) {
+      el[Property.ESTIMATED_CAPACITY] = parseInt(
+        matches[EstimatesMatch.Capacity],
+      )
+      el[Property.ESTIMATED_DISTINCT_LOOKUP_KEYS] = parseInt(
+        matches[EstimatesMatch.DistinctKeys],
+      )
+      el[Property.ESTIMATED_LOOKUPS] = parseInt(matches[EstimatesMatch.Lookups])
+      el[Property.ESTIMATED_HIT_PERCENT] = parseFloat(
+        matches[EstimatesMatch.HitPercent],
       )
       return true
     }
