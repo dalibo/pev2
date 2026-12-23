@@ -1,0 +1,19 @@
+{
+  "Plan": {
+    "Node Type": "Nested Loop",
+    "Plans": [
+      {
+        "Node Type": "Seq Scan"
+      },
+      {
+        "Node Type": "Memoize",
+        "Cache Key": "s.user_id",
+        "Cache Mode": "logical",
+        "Estimated Capacity": 2,
+        "Estimated Distinct Lookup Keys": 2,
+        "Estimated Lookups": 1000,
+        "Estimated Hit Percent": 99.8
+      }
+    ]
+  }
+}
