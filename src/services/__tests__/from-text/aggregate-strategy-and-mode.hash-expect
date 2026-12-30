@@ -12,7 +12,6 @@
       "Plan Width": 52,
       "Disabled": false,
       "Group Key": ["customer_id", "status"],
-      "Planned Partitions": 0,
       "Plans": [
         {
           "Node Type": "Seq Scan",

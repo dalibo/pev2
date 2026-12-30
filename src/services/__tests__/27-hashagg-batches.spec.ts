@@ -22,7 +22,7 @@ Execution Time: 2.500 ms`,
       expect(node["HashAgg Batches"]).toBe(batches)
       expect(node["Peak Memory Usage"]).toBe(memory)
       expect(node["Disk Usage"]).toBe(disk)
-      expect(node["Planned Partitions"]).toBe(0)
+      expect(node["Planned Partitions"]).toBeUndefined()
       expect(node["Batches"]).toBeUndefined()
     },
   )

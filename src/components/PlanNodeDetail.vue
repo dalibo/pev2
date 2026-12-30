@@ -91,6 +91,15 @@ function calculateProps() {
     .value()
 }
 
+const shouldShowPlannedPartitions = computed(() => {
+  const strategy = node[Property.STRATEGY]
+  return (
+    node[Property.NODE_TYPE] === "Aggregate" &&
+    (strategy === "Hashed" || strategy === "Mixed") &&
+    Number.isInteger(node[Property.PLANNED_PARTITIONS])
+  )
+})
+
 const shouldShowIoBuffers = computed((): boolean => {
   const properties: Array<keyof typeof Property> = [
     "EXCLUSIVE_SHARED_HIT_BLOCKS",
@@ -326,6 +335,10 @@ watch(activeTab, () => {
         <b>Loops:</b>
         <span class="px-1">{{ formattedProp("ACTUAL_LOOPS") }} </span>
       </div>
+      <div v-if="shouldShowPlannedPartitions">
+        <b>Planned Partitions:</b>
+        <span class="px-1">{{ formattedProp("PLANNED_PARTITIONS") }}</span>
+      </div>
       <SortDetail :node="node" />
       <!-- general tab -->
     </div>
@@ -375,7 +388,12 @@ watch(activeTab, () => {
     </div>
     <div class="tab-pane" :class="{ 'show active': activeTab === 'misc' }">
       <!-- misc tab -->
-      <MiscDetail :node="node" />
+      <MiscDetail
+        :node="node"
+        :omit-property="
+          shouldShowPlannedPartitions ? Property.PLANNED_PARTITIONS : undefined
+        "
+      />
     </div>
   </div>
 </template>
