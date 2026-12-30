@@ -1,0 +1,8 @@
+Nested Loop  (cost=0.43..64.45 rows=1000 width=40)
+  ->  Seq Scan on sessions s  (cost=0.00..17.00 rows=1000 width=24)
+  ->  Memoize  (cost=0.43..7.50 rows=1 width=16)
+        Cache Key: s.user_id
+        Cache Mode: logical
+        Estimates: capacity=2 distinct keys=2 lookups=1000 hit percent=99.80%
+        ->  Index Scan using users_pkey on users u  (cost=0.42..7.49 rows=1 width=16)
+              Index Cond: (id = s.user_id)
