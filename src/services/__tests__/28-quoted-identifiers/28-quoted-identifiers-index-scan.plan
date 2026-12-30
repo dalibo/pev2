@@ -1,0 +1,2 @@
+ Index Scan using "my idx" on "My Table"  (cost=0.29..8.31 rows=1 width=10)
+   Index Cond: (id = 5)
