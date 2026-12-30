@@ -86,10 +86,20 @@ const edgeWeight = computed(() => {
     .range([1, padding / 1.5])
 })
 const minScale = 0.2
+// Set when the user zooms/pans by hand; automatic refitting on container
+// resize then stops until the next initZoom() (new plan or tab shown).
+let userZoomed = false
+let resizeObserver: ResizeObserver | null = null
+let observedSize = { width: 0, height: 0 }
 const zoomListener = d3
   .zoom()
   .scaleExtent([minScale, 3])
   .on("zoom", function (e) {
+    // Programmatic transforms (initZoom, refit, centerNode) have no
+    // sourceEvent and must not be mistaken for user interaction.
+    if (e.sourceEvent) {
+      userZoomed = true
+    }
     transform.value = e.transform
     scale.value = e.transform.k
   })
@@ -221,41 +231,113 @@ function doLayout() {
   })
 }
 
+function fitTransform(): d3.ZoomTransform | null {
+  if (!planEl.value?.$el || !layoutRootNode.value) {
+    return null
+  }
+  const extent = getLayoutExtent(layoutRootNode.value)
+  const x0 = extent[0]
+  const x1 = extent[1]
+  const y0 = extent[2]
+  const y1 = extent[3]
+  const rect = planEl.value.$el.getBoundingClientRect()
+  if (!rect.width || !rect.height) {
+    return null
+  }
+  return d3.zoomIdentity
+    .translate(rect.width / 2, 10)
+    .scale(
+      Math.min(
+        1,
+        Math.max(
+          minScale,
+          0.8 / Math.max((x1 - x0) / rect.width, (y1 - y0) / rect.height),
+        ),
+      ),
+    )
+    .translate(-(x0 + x1) / 2, 10)
+}
+
+function applyFitTransform(animated: boolean) {
+  const nextTransform = fitTransform()
+  if (!nextTransform || !planEl.value?.$el) {
+    return
+  }
+  const selection = d3.select(planEl.value.$el)
+  if (animated) {
+    selection
+      .transition()
+      .duration(500)
+      .call(zoomListener.transform, nextTransform)
+  } else {
+    selection.call(zoomListener.transform, nextTransform)
+  }
+}
+
+/**
+ * Fit the whole plan diagram into its container, with the same 500ms
+ * transition as centerNode(). Exposed for embedding applications that
+ * resize the component without remounting it; safe to call before the
+ * plan is shown. An explicit fit() applies even after manual zoom.
+ */
+function fit() {
+  applyFitTransform(true)
+}
+defineExpose({ fit })
+
+function refitOnResize() {
+  if (userZoomed || !planEl.value?.$el || !layoutRootNode.value) {
+    return
+  }
+  if (selectedNodeId.value && findTreeNode(selectedNodeId.value)) {
+    centerNode(selectedNodeId.value)
+    return
+  }
+  applyFitTransform(true)
+}
+
+function observePlanContainer() {
+  const el = planEl.value?.$el
+  if (!el || resizeObserver) {
+    return
+  }
+  resizeObserver = new ResizeObserver((entries) => {
+    const entry = entries[0]
+    if (!entry) {
+      return
+    }
+    const { width, height } = entry.contentRect
+    if (!width || !height) {
+      return
+    }
+    if (width === observedSize.width && height === observedSize.height) {
+      return
+    }
+    observedSize = { width, height }
+    refitOnResize()
+  })
+  // Ignore the observer's initial callback when the size is unchanged.
+  const rect = el.getBoundingClientRect()
+  observedSize = { width: rect.width, height: rect.height }
+  resizeObserver.observe(el)
+}
+
 function initZoom() {
   if (!planEl.value) {
     return
   }
+  userZoomed = false
   d3.select(planEl.value.$el).call(zoomListener)
+  observePlanContainer()
   nextTick(() => {
-    if (layoutRootNode.value) {
-      const extent = getLayoutExtent(layoutRootNode.value)
-      const x0 = extent[0]
-      const y0 = extent[2]
-      const x1 = extent[1]
-      const y1 = extent[3]
-      const rect = planEl.value.$el.getBoundingClientRect()
-
-      d3.select(planEl.value.$el).call(
-        zoomListener.transform,
-        d3.zoomIdentity
-          .translate(rect.width / 2, 10)
-          .scale(
-            Math.min(
-              1,
-              Math.max(
-                minScale,
-                0.8 / Math.max((x1 - x0) / rect.width, (y1 - y0) / rect.height),
-              ),
-            ),
-          )
-          .translate(-(x0 + x1) / 2, 10),
-      )
-    }
+    applyFitTransform(false)
   })
 }
 
 onBeforeUnmount(() => {
   window.removeEventListener("hashchange", onHashChange)
+  resizeObserver?.disconnect()
+  resizeObserver = null
 })
 
 watch(viewOptions, onViewOptionsChanged)
