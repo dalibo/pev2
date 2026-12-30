@@ -27,6 +27,88 @@ export interface FileValidationResult {
   isDuplicate?: boolean
 }
 
+export interface LocalStorageUsage {
+  totalBytes: number
+  aiHistoryBytes: number
+  aiConfigBytes: number
+  otherBytes: number
+  keyCount: number
+  historyEntriesCount: number
+  quotaBytes: number
+  percentUsed: number
+}
+
+export const DEFAULT_LOCAL_STORAGE_QUOTA_BYTES = 5 * 1024 * 1024 // 5 MB
+
+const AI_CONFIG_STORAGE_KEYS = new Set([
+  "pev2_ai_provider",
+  "pev2_ai_key",
+  "pev2_ai_endpoint",
+  "pev2_ai_model",
+  "pev2_ai_is_custom_model",
+  "pev2_ai_recommended_model",
+  "pev2_ai_chat_width",
+  "aiIsNotNew",
+])
+
+export function calculateLocalStorageUsage(
+  storage: Storage = localStorage,
+  quotaBytes: number = DEFAULT_LOCAL_STORAGE_QUOTA_BYTES,
+): LocalStorageUsage {
+  let totalBytes = 0
+  let aiHistoryBytes = 0
+  let aiConfigBytes = 0
+  let otherBytes = 0
+  let keyCount = 0
+  let historyEntriesCount = 0
+
+  try {
+    keyCount = storage.length
+    for (let i = 0; i < storage.length; i++) {
+      const key = storage.key(i)
+      if (key === null) continue
+      const value = storage.getItem(key) ?? ""
+      // Browser localStorage stores UTF-16 code units (2 bytes each)
+      const entryBytes = (key.length + value.length) * 2
+      totalBytes += entryBytes
+
+      if (key === "pev2_ai_history") {
+        aiHistoryBytes += entryBytes
+        try {
+          const parsed = JSON.parse(value)
+          if (Array.isArray(parsed)) {
+            historyEntriesCount = parsed.length
+          }
+        } catch {
+          // Ignore malformed JSON when counting history entries
+        }
+      } else if (AI_CONFIG_STORAGE_KEYS.has(key)) {
+        aiConfigBytes += entryBytes
+      } else {
+        otherBytes += entryBytes
+      }
+    }
+  } catch {
+    // Fail safe if browser blocks localStorage access
+  }
+
+  const percentUsed =
+    quotaBytes > 0
+      ? Math.min(100, Number(((totalBytes / quotaBytes) * 100).toFixed(1)))
+      : 0
+
+  return {
+    totalBytes,
+    aiHistoryBytes,
+    aiConfigBytes,
+    otherBytes,
+    keyCount,
+    historyEntriesCount,
+    quotaBytes,
+    percentUsed,
+  }
+}
+
 export function hashString(str: string): string {
   if (!str) return ""
   let hash = 0

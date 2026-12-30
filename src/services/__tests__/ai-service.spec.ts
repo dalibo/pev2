@@ -1,10 +1,20 @@
-import { describe, expect, test } from "vitest"
+import { describe, expect, test, vi } from "vitest"
 
+import {
+  clearMemoryContextStore,
+  downloadTextFile,
+  getContextFile,
+  getStoredContextFileIds,
+  retainOnlyContextFiles,
+  sanitizeDownloadFilename,
+  saveContextFiles,
+} from "../ai-context-storage"
 import {
   type AttachedFile,
   buildAnalysisPrompt,
   buildFollowUpPrompt,
   buildProviderRequest,
+  calculateLocalStorageUsage,
   formatFileSize,
   hashString,
   limitHistoryEntries,
@@ -204,14 +214,14 @@ describe("AI Service Helpers", () => {
       test("constructs default Google Gemini request with API key in query param", () => {
         const req = buildProviderRequest(
           "gemini",
-          "gemini-3.8-flash",
+          "gemini-helium",
           "AIzaSyTestKey123",
           "",
           prompt,
         )
 
         expect(req.url).toBe(
-          "https://generativelanguage.googleapis.com/v1/models/gemini-3.8-flash:generateContent?key=AIzaSyTestKey123",
+          "https://generativelanguage.googleapis.com/v1/models/gemini-helium:generateContent?key=AIzaSyTestKey123",
         )
         expect(req.method).toBe("POST")
         expect(req.headers["Content-Type"]).toBe("application/json")
@@ -222,7 +232,7 @@ describe("AI Service Helpers", () => {
       test("constructs Gemini request with custom endpoint and auth headers", () => {
         const req = buildProviderRequest(
           "gemini",
-          "gemini-3.8-flash",
+          "gemini-helium",
           "AIzaSyTestKey123",
           "https://custom-proxy.internal/gemini",
           prompt,
@@ -238,7 +248,7 @@ describe("AI Service Helpers", () => {
       test("constructs OpenAI request with Bearer authorization header", () => {
         const req = buildProviderRequest(
           "openai",
-          "gpt-6.1-sol",
+          "gpt-6.2-sol",
           "sk-test-key-456",
           "",
           prompt,
@@ -248,7 +258,7 @@ describe("AI Service Helpers", () => {
         expect(req.method).toBe("POST")
         expect(req.headers["Authorization"]).toBe("Bearer sk-test-key-456")
         const parsed = JSON.parse(req.body)
-        expect(parsed.model).toBe("gpt-6.1-sol")
+        expect(parsed.model).toBe("gpt-6.2-sol")
         expect(parsed.messages).toEqual([{ role: "user", content: prompt }])
       })
 
@@ -271,7 +281,7 @@ describe("AI Service Helpers", () => {
       test("constructs Anthropic Claude request with required headers", () => {
         const req = buildProviderRequest(
           "anthropic",
-          "claude-sonnet-5-5",
+          "claude-sonnet-5-6",
           "sk-ant-key789",
           "",
           prompt,
@@ -282,7 +292,7 @@ describe("AI Service Helpers", () => {
         expect(req.headers["anthropic-version"]).toBe("2023-06-01")
         expect(req.headers["dangerously-allow-browser"]).toBe("true")
         const parsed = JSON.parse(req.body)
-        expect(parsed.model).toBe("claude-sonnet-5-5")
+        expect(parsed.model).toBe("claude-sonnet-5-6")
         expect(parsed.max_tokens).toBe(4096)
         expect(parsed.messages).toEqual([{ role: "user", content: prompt }])
       })
@@ -290,12 +300,12 @@ describe("AI Service Helpers", () => {
 
     describe("Ollama", () => {
       test("constructs Ollama request to default local host without API key", () => {
-        const req = buildProviderRequest("ollama", "llama3.3", "", "", prompt)
+        const req = buildProviderRequest("ollama", "llama4", "", "", prompt)
 
         expect(req.url).toBe("http://localhost:11434/api/generate")
         expect(req.headers["Authorization"]).toBeUndefined()
         const parsed = JSON.parse(req.body)
-        expect(parsed.model).toBe("llama3.3")
+        expect(parsed.model).toBe("llama4")
         expect(parsed.prompt).toBe(prompt)
         expect(parsed.stream).toBe(false)
       })
@@ -483,6 +493,98 @@ describe("AI Service Helpers", () => {
       expect(output).toContain(
         '<code class="bg-body-secondary px-1 py-0.5 rounded text-danger font-monospace">indisvalid = false</code>',
       )
+    })
+  })
+
+  describe("calculateLocalStorageUsage", () => {
+    test("computes UTF-16 byte breakdown across AI history, AI config, and other keys", () => {
+      localStorage.clear()
+      localStorage.setItem("pev2_ai_provider", "gemini")
+      localStorage.setItem(
+        "pev2_ai_history",
+        JSON.stringify([{ id: "1", result: "Test report" }]),
+      )
+      localStorage.setItem("viewOptions", JSON.stringify({ diagramWidth: 20 }))
+
+      const usage = calculateLocalStorageUsage(localStorage, 1024)
+
+      expect(usage.keyCount).toBe(3)
+      expect(usage.historyEntriesCount).toBe(1)
+      expect(usage.aiHistoryBytes).toBeGreaterThan(0)
+      expect(usage.aiConfigBytes).toBeGreaterThan(0)
+      expect(usage.otherBytes).toBeGreaterThan(0)
+      expect(usage.totalBytes).toBe(
+        usage.aiHistoryBytes + usage.aiConfigBytes + usage.otherBytes,
+      )
+      expect(usage.percentUsed).toBeGreaterThan(0)
+      expect(usage.percentUsed).toBeLessThanOrEqual(100)
+    })
+
+    test("handles empty storage and malformed history JSON safely", () => {
+      localStorage.clear()
+      expect(calculateLocalStorageUsage(localStorage).totalBytes).toBe(0)
+
+      localStorage.setItem("pev2_ai_history", "{invalid-json")
+      const usage = calculateLocalStorageUsage(localStorage)
+      expect(usage.historyEntriesCount).toBe(0)
+      expect(usage.aiHistoryBytes).toBeGreaterThan(0)
+    })
+  })
+
+  describe("AI Context File Storage & Download Helpers", () => {
+    test("sanitizes download filenames against path traversal and unsafe characters", () => {
+      expect(sanitizeDownloadFilename("../../etc/passwd")).toBe("passwd")
+      expect(sanitizeDownloadFilename("C:\\temp\\my:schema*.sql")).toBe(
+        "my_schema_.sql",
+      )
+      expect(sanitizeDownloadFilename("...hidden")).toBe("hidden")
+      expect(sanitizeDownloadFilename("")).toBe("context-file.txt")
+    })
+
+    test("persists, retrieves, and prunes context files cleanly", async () => {
+      clearMemoryContextStore()
+      await saveContextFiles([
+        {
+          id: "f1",
+          name: "schema.sql",
+          size: 20,
+          content: "CREATE TABLE t();",
+        },
+        { id: "f2", name: "conf.txt", size: 15, content: "work_mem = 64MB" },
+      ])
+
+      const ids = await getStoredContextFileIds()
+      expect(ids.has("f1")).toBe(true)
+      expect(ids.has("f2")).toBe(true)
+
+      const loaded = await getContextFile("f1")
+      expect(loaded?.content).toBe("CREATE TABLE t();")
+
+      await retainOnlyContextFiles(new Set(["f1"]))
+      expect(await getContextFile("f1")).not.toBeNull()
+      expect(await getContextFile("f2")).toBeNull()
+    })
+
+    test("triggers a clean Blob download and revokes the object URL", () => {
+      const createObjectURL = vi
+        .spyOn(URL, "createObjectURL")
+        .mockReturnValue("blob:test-url")
+      const revokeObjectURL = vi
+        .spyOn(URL, "revokeObjectURL")
+        .mockImplementation(() => {})
+      const clickSpy = vi
+        .spyOn(HTMLAnchorElement.prototype, "click")
+        .mockImplementation(() => {})
+
+      downloadTextFile("../queries/schema.sql", "SELECT 1;")
+
+      expect(createObjectURL).toHaveBeenCalledTimes(1)
+      expect(clickSpy).toHaveBeenCalledTimes(1)
+      expect(revokeObjectURL).toHaveBeenCalledWith("blob:test-url")
+
+      createObjectURL.mockRestore()
+      revokeObjectURL.mockRestore()
+      clickSpy.mockRestore()
     })
   })
 })
