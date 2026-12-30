@@ -1,0 +1,3 @@
+ Index Scan using "my idx" on public."My Table" t2  (cost=0.29..8.32 rows=2 width=6)
+   Output: id, "Weird Name"
+   Index Cond: (t2.id < 3)
