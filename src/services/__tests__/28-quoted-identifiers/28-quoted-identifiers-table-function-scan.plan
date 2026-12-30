@@ -1,0 +1,1 @@
+ Table Function Scan on "json_table" jt  (cost=0.01..1.00 rows=100 width=4)
