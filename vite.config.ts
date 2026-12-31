@@ -8,7 +8,7 @@ import { viteSingleFile } from "vite-plugin-singlefile"
 const build = process.env.LIB
   ? {
       lib: {
-        entry: path.resolve(__dirname, "src/components/index.ts"),
+        entry: path.resolve(import.meta.dirname, "src/components/index.ts"),
         name: "pev2",
         fileName: (format: string) => `pev2.${format}.js`,
       },
