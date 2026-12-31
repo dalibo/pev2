@@ -115,6 +115,13 @@ const isHighlighted = computed(
     <td class="text-body-secondary" ref="rootEl">
       <span class="fw-normal small">#{{ node.nodeId }} </span>
     </td>
+    <td class="text-body-emphasis">
+      <span
+        aria-hidden="true"
+        :class="{ invisible: highlightedNodeId != node.nodeId }"
+        >▶</span
+      >
+    </td>
     <td>
       <LevelDivider
         :row="row"

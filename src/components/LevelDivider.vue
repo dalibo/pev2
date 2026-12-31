@@ -50,10 +50,7 @@ const highlightedNodeLevel = computed((): number | undefined => {
 })
 </script>
 <template>
-  <span
-    v-if="branches.length || highlightedNodeId == row.node.nodeId"
-    class="plan-tree"
-  >
+  <span v-if="branches.length" class="plan-tree">
     <span
       v-for="(hasBranch, i) in row.branches.slice(0, -1)"
       :key="i"
@@ -75,9 +72,7 @@ const highlightedNodeLevel = computed((): number | undefined => {
             ? 'text-body-tertiary'
             : 'text-body-secondary'
       "
-      >{{
-        highlightedNodeId == row.node.nodeId ? `${SPACE}▶` : connector
-      }}</span
+      >{{ connector }}</span
     >
   </span>
 </template>

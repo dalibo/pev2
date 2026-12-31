@@ -218,10 +218,11 @@ provide("scrollTo", scrollTo)
       <table class="m-1" v-if="dataAvailable">
         <tbody v-for="(flat, index) in store.flat" :key="index">
           <tr v-if="index === 0 && store.flat.length > 1">
-            <th colspan="3" class="subplan">Main Query Plan</th>
+            <th colspan="4" class="subplan">Main Query Plan</th>
           </tr>
           <template v-for="row in flat" :key="row">
             <tr v-if="row.node[Property.SUBPLAN_NAME]">
+              <td></td>
               <td></td>
               <td
                 :class="{ 'fw-bold': isCTE(row.node) }"

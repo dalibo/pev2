@@ -343,6 +343,17 @@ const isHighlighted = computed(
       </div>
     </td>
     <td
+      class="px-0 text-center text-body-emphasis"
+      @mouseenter="highlightedNodeId = node.nodeId"
+      @mouseleave="highlightedNodeId = undefined"
+    >
+      <span
+        aria-hidden="true"
+        :class="{ invisible: highlightedNodeId != node.nodeId }"
+        >▶</span
+      >
+    </td>
+    <td
       :class="showDetails ? '' : 'text-nowrap text-truncate overflow-hidden'"
       style="max-width: 0"
       @mouseenter="highlightedNodeId = node.nodeId"
