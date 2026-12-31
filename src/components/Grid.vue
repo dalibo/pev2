@@ -301,7 +301,7 @@ const columns = computed(() => {
             <!-- id & time -->
           </th>
           <th class="text-center" :colspan="ioColumns" v-if="hasIO">io</th>
-          <th :colspan="columnsLeft.length - ioColumns"></th>
+          <th :colspan="1 + columnsLeft.length - ioColumns"></th>
           <th
             class="text-center"
             :colspan="sharedBlocksColumns"
@@ -335,6 +335,7 @@ const columns = computed(() => {
           <th class="text-center" v-if="hasLoops">loops</th>
           <th class="text-center" v-if="hasFilter">filter</th>
           <th class="text-center" v-if="hasHeapFetches">heap</th>
+          <th></th>
           <th style="width: 100%"></th>
           <th class="text-center" v-if="hasSharedHit">hit</th>
           <th class="text-center" v-if="hasSharedRead">read</th>
@@ -351,7 +352,7 @@ const columns = computed(() => {
       <tbody v-for="(flat, index) in store.flat" :key="index">
         <template v-for="row in flat" :key="row">
           <tr v-if="row.node[Property.SUBPLAN_NAME]">
-            <td class="bg-body-tertiary" :colspan="1 + columnsLeft.length"></td>
+            <td class="bg-body-tertiary" :colspan="2 + columnsLeft.length"></td>
             <td
               class="plan pr-2 bg-body-tertiary"
               :class="{ 'font-weight-bold': isCTE(row.node) }"

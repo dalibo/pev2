@@ -72,9 +72,7 @@ const highlightedNodeLevel = computed((): number | undefined => {
             ? 'text-body-tertiary'
             : 'text-body-secondary'
       "
-      >{{
-        highlightedNodeId == row.node.nodeId ? `${SPACE}▶` : connector
-      }}</span
+      >{{ connector }}</span
     >
   </span>
 </template>
